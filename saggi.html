@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Saggi Musicali – Aula Magna</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: linear-gradient(135deg, #0d0d14 0%, #131320 60%, #0d120d 100%);
+    color: #f0ead6;
+    min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(90deg, #1a1a2e, #16213e);
+    border-bottom: 1px solid #2a2a4a;
+    padding: 20px 28px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+  header h1 { font-size: 22px; color: #e8c97e; }
+  header p  { font-size: 11px; color: #8888aa; margin-top: 3px; text-transform: uppercase; letter-spacing: 2px; }
+  .nav-btn {
+    background: transparent; color: #e8c97e;
+    border: 1px solid #e8c97e55; border-radius: 8px;
+    padding: 7px 14px; font-family: inherit; font-size: 13px;
+    font-weight: bold; cursor: pointer;
+  }
+  .nav-btn.active { background: #e8c97e; color: #0d0d14; }
+
+  main { max-width: 1000px; margin: 0 auto; padding: 24px 14px 60px; }
+
+  .stats { display: flex; gap: 12px; margin-bottom: 22px; flex-wrap: wrap; }
+  .stat-card {
+    background: #1a1a2e; border-radius: 10px;
+    padding: 12px 18px; flex: 1; min-width: 110px;
+  }
+  .stat-card .val { font-size: 22px; font-weight: bold; }
+  .stat-card .lbl { font-size: 11px; color: #666688; margin-top: 2px; text-transform: uppercase; letter-spacing: 1px; }
+
+  /* Grid */
+  #grid-wrap { overflow-x: auto; }
+  #grid {
+    display: grid;
+    gap: 3px;
+    min-width: 780px;
+  }
+  .grid-header {
+    background: #1e1e36; border-radius: 7px; padding: 6px 3px;
+    text-align: center; font-size: 10px; font-weight: bold;
+    color: #e8c97e; text-transform: uppercase; line-height: 1.5;
+  }
+  .grid-header span { display: block; color: #bbb; font-size: 12px; }
+  .grid-hour {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: #8888aa; font-weight: bold;
+  }
+  .cell {
+    background: #131320; border: 1px solid #1e1e36;
+    border-radius: 5px; min-height: 44px; opacity: 0.4;
+  }
+  .cell.booked {
+    opacity: 1; padding: 5px 6px; position: relative; cursor: default;
+    border-top-width: 2px;
+  }
+  .cell.booked .cname { font-size: 10px; font-weight: bold; line-height: 1.3; }
+  .cell.booked .cinstr { font-size: 9px; color: #aaa; margin-top: 1px; }
+  .cell.booked .ctime  { font-size: 9px; margin-top: 2px; }
+  .cell.booked.cont { border-top: 1px dashed; padding: 4px 6px; }
+  .del-btn {
+    position: absolute; top: 2px; right: 2px;
+    background: #ff444466; border: none; border-radius: 3px;
+    color: #ff8888; font-size: 10px; cursor: pointer; padding: 1px 4px;
+    display: none;
+  }
+  .cell.booked:hover .del-btn { display: block; }
+
+  /* Form */
+  #form-wrap {
+    background: #1a1a2e; border: 1px solid #2a2a4a;
+    border-radius: 16px; padding: 32px 28px; max-width: 500px; margin: 0 auto;
+  }
+  #form-wrap h2 { font-size: 19px; color: #e8c97e; margin-bottom: 5px; }
+  #form-wrap .sub { font-size: 12px; color: #8888aa; margin-bottom: 20px; }
+  label { display: block; font-size: 11px; color: #8888aa; text-transform: uppercase; letter-spacing: 1px; margin-top: 14px; margin-bottom: 5px; }
+  input, select {
+    width: 100%; background: #0d0d1a; border: 1px solid #2a2a4a;
+    border-radius: 8px; padding: 10px 12px; color: #f0ead6;
+    font-size: 14px; font-family: inherit; outline: none;
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .duration-box {
+    background: #0d1a0d; border: 1px solid #2a4a2a; border-radius: 8px;
+    padding: 8px 14px; margin-top: 12px; font-size: 12px; color: #8aaa88;
+  }
+  .overlap-box {
+    background: #2a1a1a; border: 1px solid #6a2a2a; border-radius: 8px;
+    padding: 10px 14px; margin-top: 12px; font-size: 13px; color: #e88282;
+  }
+  .err { color: #e88282; font-size: 13px; margin-top: 10px; }
+  .submit-btn {
+    margin-top: 22px; width: 100%; padding: 13px;
+    background: linear-gradient(90deg, #b8960a, #e8c97e);
+    color: #0d0d14; border: none; border-radius: 10px;
+    font-weight: bold; font-size: 15px; cursor: pointer; font-family: inherit;
+  }
+  .submit-btn:disabled { background: #333; color: #666; cursor: not-allowed; }
+
+  /* Success */
+  #success {
+    display: none; text-align: center; padding: 60px 20px;
+    background: #0d1f0d; border: 1px solid #2a4a2a; border-radius: 16px;
+  }
+  #success .emoji { font-size: 48px; }
+  #success h2 { color: #c2e882; margin-top: 16px; font-size: 22px; }
+  #success p  { color: #8aaa88; margin-top: 8px; }
+
+  .empty-msg { text-align: center; margin-top: 40px; color: #555577; font-size: 14px; }
+  .sync-lbl { font-size: 11px; color: #8888aa; }
+
+  @media (max-width: 600px) {
+    .row2 { grid-template-columns: 1fr; }
+    header { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>♪ Saggi Musicali</h1>
+    <p>Aula Magna · 11–21 maggio 2026 · 14:00–18:00</p>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <span class="sync-lbl" id="sync-lbl">⟳ Sincronizzazione...</span>
+    <button class="nav-btn active" id="btn-grid" onclick="showView('grid')">📅 Calendario</button>
+    <button class="nav-btn"        id="btn-book" onclick="showView('book')">✏️ Prenota</button>
+  </div>
+</header>
+
+<main>
+  <div class="stats">
+    <div class="stat-card" style="border:1px solid #e8c97e33">
+      <div class="val" id="stat-booked" style="color:#e8c97e">0</div>
+      <div class="lbl">Prenotazioni</div>
+    </div>
+    <div class="stat-card" style="border:1px solid #c2e88233">
+      <div class="val" style="color:#c2e882">11–21 mag</div>
+      <div class="lbl">Periodo</div>
+    </div>
+    <div class="stat-card" style="border:1px solid #82c4e833">
+      <div class="val" style="color:#82c4e8">6 sec</div>
+      <div class="lbl">Sync</div>
+    </div>
+  </div>
+
+  <!-- GRID VIEW -->
+  <div id="view-grid">
+    <div id="grid-wrap"><div id="grid"></div></div>
+    <div class="empty-msg" id="empty-msg" style="display:none">
+      Nessuna prenotazione ancora. ♪ Clicca su <strong style="color:#e8c97e">Prenota</strong> per iniziare!
+    </div>
+  </div>
+
+  <!-- BOOK VIEW -->
+  <div id="view-book" style="display:none">
+    <div id="success">
+      <div class="emoji">🎵</div>
+      <h2>Prenotazione confermata!</h2>
+      <p>La tua prova è stata aggiunta al calendario.</p>
+    </div>
+    <div id="form-wrap">
+      <h2>♪ Prenota l'Aula Magna per il saggio</h2>
+      <p class="sub">Scegli il giorno e la fascia oraria desiderata.</p>
+
+      <label>Nominativo prof.</label>
+      <input type="text" id="f-name" placeholder="Es. Prof. Mario Rossi"/>
+
+      <label>Strumento</label>
+      <input type="text" id="f-instr" placeholder="Es. Violino, Pianoforte…"/>
+
+      <label>Giorno</label>
+      <select id="f-day"></select>
+
+      <div class="row2">
+        <div>
+          <label>Orario di inizio</label>
+          <select id="f-start" onchange="onStartChange()"></select>
+        </div>
+        <div>
+          <label>Orario di fine</label>
+          <select id="f-end" onchange="checkOverlap()"></select>
+        </div>
+      </div>
+
+      <div class="duration-box" id="duration-box" style="display:none"></div>
+      <div class="overlap-box" id="overlap-box" style="display:none">⚠️ La fascia oraria si sovrappone a una prenotazione esistente.</div>
+      <div class="err" id="form-err"></div>
+
+      <button class="submit-btn" id="submit-btn" onclick="handleBook()">Conferma prenotazione ♪</button>
+    </div>
+  </div>
+</main>
+
+<script>
+// ── Config ───────────────────────────────────────────────────────────────────
+const GIST_ID  = "a07a793851e34354aae356e476c5b855";
+const TOKEN    = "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";
+const FILENAME = "saggi.json";
+
+// ── Data ─────────────────────────────────────────────────────────────────────
+const IT_WD = ["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
+const DAYS  = [];
+for (let d = 11; d <= 21; d++) {
+  const dt = new Date(2026, 4, d);
+  DAYS.push({ key: `2026-05-${String(d).padStart(2,"0")}`, label: `${IT_WD[dt.getDay()]} ${d}` });
+}
+const HOURS = ["14:00","14:30","15:00","15:30","16:00","16:30","17:00","17:30","18:00"];
+const COLORS = ["#e8c97e","#c2e882","#82c4e8","#e882c2","#e88282","#a882e8"];
+
+let bookings = {};
+let pollTimer = null;
+
+function toMin(t) { const [h,m]=t.split(":"); return +h*60+ +m; }
+
+// ── GitHub Gist API ──────────────────────────────────────────────────────────
+async function gistRead() {
+  const r = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+    headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${TOKEN}` }
+  });
+  if (!r.ok) throw new Error("Lettura fallita");
+  const data = await r.json();
+  const content = data.files?.[FILENAME]?.content;
+  return content ? JSON.parse(content) : {};
+}
+
+async function gistWrite(data) {
+  const r = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+    method: "PATCH",
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${TOKEN}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ files: { [FILENAME]: { content: JSON.stringify(data) } } })
+  });
+  if (!r.ok) throw new Error("Scrittura fallita");
+}
+
+// ── Load & poll ──────────────────────────────────────────────────────────────
+async function loadBookings() {
+  try {
+    bookings = await gistRead();
+    document.getElementById("sync-lbl").textContent = "✓ Aggiornato";
+    document.getElementById("sync-lbl").style.color = "#8aaa88";
+  } catch {
+    document.getElementById("sync-lbl").textContent = "⚠ Errore sync";
+    document.getElementById("sync-lbl").style.color = "#e88282";
+  }
+  renderGrid();
+  updateStats();
+}
+
+function startPoll() {
+  loadBookings();
+  pollTimer = setInterval(loadBookings, 6000);
+}
+
+// ── Grid render ──────────────────────────────────────────────────────────────
+function renderGrid() {
+  const grid = document.getElementById("grid");
+  const cols = DAYS.length + 1;
+  grid.style.gridTemplateColumns = `62px repeat(${DAYS.length}, minmax(68px,1fr))`;
+  grid.innerHTML = "";
+
+  // Header
+  grid.appendChild(el("div"));
+  DAYS.forEach((d,i) => {
+    const [wd, num] = d.label.split(" ");
+    const h = el("div","grid-header");
+    h.innerHTML = `${wd}<span>${num}</span>`;
+    grid.appendChild(h);
+  });
+
+  // Rows
+  HOURS.forEach(h => {
+    const lbl = el("div","grid-hour"); lbl.textContent = h;
+    grid.appendChild(lbl);
+    DAYS.forEach((d, di) => {
+      grid.appendChild(makeCell(d.key, h, di));
+    });
+  });
+
+  const empty = Object.keys(bookings).length === 0;
+  document.getElementById("empty-msg").style.display = empty ? "block" : "none";
+}
+
+function makeCell(dayKey, hour, di) {
+  // Find booking that covers this slot
+  const entry = Object.entries(bookings).find(([,b]) =>
+    b.day === dayKey &&
+    toMin(b.start) <= toMin(hour) &&
+    toMin(b.end)   >  toMin(hour)
+  );
+
+  if (!entry) { return el("div","cell"); }
+
+  const [id, b] = entry;
+  const color = COLORS[di % COLORS.length];
+  const isFirst = b.start === hour;
+  const div = el("div", "cell booked" + (isFirst ? "" : " cont"));
+  div.style.background = `linear-gradient(135deg,${color}22,${color}11)`;
+  div.style.border = `1px solid ${color}55`;
+  div.style.borderTopColor = color;
+  div.style.borderTopWidth = isFirst ? "2px" : "1px";
+  div.style.borderTopStyle = isFirst ? "solid" : "dashed";
+
+  if (isFirst) {
+    div.innerHTML = `
+      <div class="cname" style="color:${color}">${esc(b.name)}</div>
+      <div class="cinstr">${esc(b.instrument)}</div>
+      <div class="ctime" style="color:${color}99">${b.start} → ${b.end}</div>
+      <button class="del-btn" onclick="deleteBooking('${id}')">✕</button>`;
+  }
+  return div;
+}
+
+async function deleteBooking(id) {
+  const nb = { ...bookings }; delete nb[id];
+  try { await gistWrite(nb); bookings = nb; renderGrid(); updateStats(); }
+  catch { alert("Errore nella cancellazione."); }
+}
+
+// ── Stats ────────────────────────────────────────────────────────────────────
+function updateStats() {
+  document.getElementById("stat-booked").textContent = Object.keys(bookings).length;
+}
+
+// ── Form ─────────────────────────────────────────────────────────────────────
+function buildForm() {
+  const dayEl = document.getElementById("f-day");
+  DAYS.forEach(d => { const o = document.createElement("option"); o.value=d.key; o.textContent=d.label; dayEl.appendChild(o); });
+
+  const startEl = document.getElementById("f-start");
+  HOURS.slice(0,-1).forEach(h => { const o=document.createElement("option"); o.textContent=h; startEl.appendChild(o); });
+
+  fillEndOptions();
+}
+
+function fillEndOptions() {
+  const start = document.getElementById("f-start").value;
+  const endEl = document.getElementById("f-end");
+  const prev  = endEl.value;
+  endEl.innerHTML = "";
+  HOURS.filter(h => toMin(h) > toMin(start)).forEach(h => {
+    const o=document.createElement("option"); o.textContent=h; endEl.appendChild(o);
+  });
+  if ([...endEl.options].some(o=>o.value===prev)) endEl.value=prev;
+  updateDuration();
+  checkOverlap();
+}
+
+function onStartChange() { fillEndOptions(); }
+
+function updateDuration() {
+  const s = toMin(document.getElementById("f-start").value);
+  const e = toMin(document.getElementById("f-end").value);
+  const box = document.getElementById("duration-box");
+  if (e > s) { box.textContent = `⏱ Durata: ${e-s} minuti`; box.style.display="block"; }
+  else        { box.style.display="none"; }
+}
+
+function checkOverlap() {
+  updateDuration();
+  const day   = document.getElementById("f-day").value;
+  const start = document.getElementById("f-start").value;
+  const end   = document.getElementById("f-end").value;
+  const over  = toMin(end) > toMin(start) && Object.values(bookings).some(b =>
+    b.day === day && toMin(start) < toMin(b.end) && toMin(end) > toMin(b.start)
+  );
+  document.getElementById("overlap-box").style.display = over ? "block" : "none";
+  document.getElementById("submit-btn").disabled = over;
+}
+
+async function handleBook() {
+  const name  = document.getElementById("f-name").value.trim();
+  const instr = document.getElementById("f-instr").value.trim();
+  const day   = document.getElementById("f-day").value;
+  const start = document.getElementById("f-start").value;
+  const end   = document.getElementById("f-end").value;
+  const errEl = document.getElementById("form-err");
+
+  if (!name)  { errEl.textContent="Inserisci il nominativo del professore."; return; }
+  if (!instr) { errEl.textContent="Inserisci lo strumento."; return; }
+  if (toMin(end) <= toMin(start)) { errEl.textContent="L'orario di fine deve essere successivo all'inizio."; return; }
+  errEl.textContent="";
+
+  const btn = document.getElementById("submit-btn");
+  btn.disabled=true; btn.textContent="Salvataggio...";
+
+  const id = `${day}__${start}__${Date.now()}`;
+  const nb = { ...bookings, [id]: { day, name, instrument:instr, start, end } };
+  try {
+    await gistWrite(nb);
+    bookings = nb; renderGrid(); updateStats();
+    document.getElementById("form-wrap").style.display="none";
+    document.getElementById("success").style.display="block";
+    setTimeout(() => {
+      document.getElementById("success").style.display="none";
+      document.getElementById("form-wrap").style.display="block";
+      document.getElementById("f-name").value="";
+      document.getElementById("f-instr").value="";
+      btn.disabled=false; btn.textContent="Conferma prenotazione ♪";
+      showView("grid");
+    }, 2500);
+  } catch {
+    errEl.textContent="Errore nel salvataggio. Riprova.";
+    btn.disabled=false; btn.textContent="Conferma prenotazione ♪";
+  }
+}
+
+// ── Views ────────────────────────────────────────────────────────────────────
+function showView(v) {
+  document.getElementById("view-grid").style.display = v==="grid" ? "block" : "none";
+  document.getElementById("view-book").style.display = v==="book" ? "block" : "none";
+  document.getElementById("btn-grid").className = "nav-btn" + (v==="grid"?" active":"");
+  document.getElementById("btn-book").className = "nav-btn" + (v==="book"?" active":"");
+  if (v==="book") checkOverlap();
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function el(tag, cls) { const e=document.createElement(tag); if(cls) e.className=cls; return e; }
+function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+buildForm();
+startPoll();
+</script>
+</body>
+</html>
